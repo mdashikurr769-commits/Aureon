@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>Aureon • Built by সৈকত</title>
+<link rel="manifest" id="manifestLink">
+<style>
+  :root{--bg:#0b0f14;--card:#141a22;--line:#243041;--txt:#e7ecf3;--muted:#8a96a8;--gold:#d4af37;--buy:#22c55e;--sell:#ef4444;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px;z-index:5}
+  .brand{color:var(--gold);font-weight:700;margin-bottom:8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  main{padding:12px;display:grid;gap:12px;max-width:640px;margin:auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  h3{margin:0 0 8px;font-size:14px;color:var(--gold)}
+  .muted{color:var(--muted);font-size:13px}
+  .big{font-size:28px;font-weight:700}
+  button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 12px;background:#1b2330;color:var(--txt);cursor:pointer}
+  button.primary{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+  button.ghost{background:transparent}
+  .badge{padding:5px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+  .b-ok{color:var(--buy);border-color:var(--buy)} .b-bad{color:var(--sell);border-color:var(--sell)}
+  .b-warn{color:var(--warn);border-color:var(--warn)} .b-off{color:var(--muted)}
+  .action{font-size:26px;font-weight:800;text-align:center;padding:10px;border-radius:12px;background:#1b2330}
+  .action.BUY{color:var(--buy)} .action.SELL{color:var(--sell)} .action.NO{color:var(--warn)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .grid div{background:#0f141b;border-radius:10px;padding:8px}
+  .grid span{display:block;color:var(--muted);font-size:12px}
+  .grid b{font-size:15px}
+  .log{font-size:12px;border-top:1px solid var(--line);padding:6px 0}
+  .disclaimer{color:var(--warn);font-size:12px;text-align:center;padding:4px 8px}
+  #drawer{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;z-index:10}
+  #drawer.open{display:flex}
+  #drawer .card{width:100%;max-width:520px}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  input,textarea{width:100%;margin-top:4px;background:#0f141b;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px;font:inherit}
+  textarea{min-height:90px;font-family:monospace;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Aureon • Built by সৈকত</div>
+  <div class="row">
+    <span id="badge" class="badge b-off">Disconnected</span>
+    <div class="row" style="gap:6px">
+      <button id="liveBtn" class="primary">Start / Live</button>
+      <button id="pauseBtn" class="ghost">News Pause: OFF</button>
+      <button id="setBtn" class="ghost">⚙</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div id="action" class="action NO">WAIT</div>
+    <div class="grid">
+      <div><span>Entry Zone</span><b id="entry">—</b></div>
+      <div><span>SL / Invalidation</span><b id="sl">—</b></div>
+      <div><span>TP1 (liquidity)</span><b id="tp1">—</b></div>
+      <div><span>TP2 (Custom ABC D + tolerance)</span><b id="tp2">—</b></div>
+    </div>
+    <p id="reason" class="muted" style="margin:0 0 8px"></p>
+    <div class="row muted"><span>Score <b id="score">0</b>/100</span><span>TTL <b id="ttl">—</b></span></div>
+  </section>
+
+  <section class="card">
+    <h3>Live XAU/USD</h3>
+    <div id="price" class="big">—</div>
+    <div id="spread" class="muted"></div>
+    <div id="session" class="muted"></div>
+  </section>
+
+  <section class="card">
+    <h3>Gate 1 — Session & News Lock</h3>
+    <div id="g1" class="muted"></div>
+  </section>
+
+  <section class="card">
+    <h3>Gate 2 — Structure & Custom ABC</h3>
+    <div id="g2" class="muted"></div>
+  </section>
+
+  <section class="card">
+    <h3>Gate 3 — 1M / 5M Closed Candle</h3>
+    <div id="g3" class="muted"></div>
+  </section>
+
+  <section class="card">
+    <h3>Recent Alerts & Audit Log</h3>
+    <div id="log" class="muted">কোনো সিগন্যাল নেই</div>
+  </section>
+
+  <p class="disclaimer">⚠ এটি একটি বিশ্লেষণ ও সতর্কতা (alert) টুল। লাভের কোনো গ্যারান্টি নেই। প্রতিটি সিদ্ধান্ত নিজে যাচাই করে ঝুঁকি বুঝে নিন।</p>
+</main>
+
+<div id="drawer">
+  <div class="card">
+    <h3>Settings (একবার সেভ করলে লোকালি থাকবে)</h3>
+    <label>Market Data API Key (ঐচ্ছিক, অনেক সার্ভিস URL-এ বা প্রথম মেসেজে লাগে)
+      <input id="s_apiKey" type="password"></label>
+    <label>WebSocket URL (bid/ask JSON পাঠায়)
+      <input id="s_wsUrl" placeholder="wss://..."></label>
+    <label>Webhook URL (সিগন্যাল POST হবে)
+      <input id="s_webhookUrl" placeholder="https://..."></label>
+    <label>Demo base price (WebSocket না থাকলে সিমুলেশনের শুরু দাম, নিজে লিখুন)
+      <input id="s_demoBase" type="number" step="0.01"></label>
+    <label>Spread cap (price unit)
+      <input id="s_spreadCap" type="number" step="0.01"></label>
+    <label>Signal TTL (মিনিট)
+      <input id="s_ttl" type="number" min="1" step="1"></label>
+    <label><input id="s_autoLock" type="checkbox" style="width:auto"> Auto news lock (HIGH USD/XAU ±30 মিনিট)</label>
+    <label>News events JSON (ম্যানুয়াল বা তোমার ফিড থেকে)
+      <textarea id="s_news" placeholder='[{"time":"2026-12-30T13:30:00Z","title":"NFP","currency":"USD","impact":"HIGH"}]'></textarea></label>
+    <div class="row" style="margin-top:12px">
+      <button id="saveBtn" class="primary">Save</button>
+      <button id="closeBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const CFG_KEY='aureon.cfg.v1', LOG_KEY='aureon.log.v1';
+const DEFAULT_CFG={apiKey:'',wsUrl:'',webhookUrl:'',demoBase:'',spreadCap:0.35,ttl:15,autoLock:true,newsJSON:'[]'};
+let cfg=Object.assign({},DEFAULT_CFG,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'));
+
+const $=id=>document.getElementById(id);
+const TFS={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400};
+const C={}; for(const k in TFS) C[k]={cur:null,closed:[]};
+
+const S={running:false,price:null,spread:0,lastTick:0,manualPause:false,
+         ws:null,wsTimer:null,retry:0,demoTimer:null,demoPx:0,
+         signals:JSON.parse(localStorage.getItem(LOG_KEY)||'[]'),active:null,lastA:null};
+
+/* ================= HELPERS ================= */
+const fmt=(x,d=2)=>(x==null||isNaN(x))?'—':Number(x).toFixed(d);
+const bdt=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit'})+' BDT';
+const save=()=>localStorage.setItem(LOG_KEY,JSON.stringify(S.signals.slice(0,50)));
+
+function atr(arr,n=20){
+  const a=arr.slice(-n); if(!a.length) return 0;
+  return a.reduce((s,c)=>s+(c.h-c.l),0)/a.length;
+}
+function avgBody(arr){
+  if(!arr.length) return 0;
+  return arr.reduce((s,c)=>s+Math.abs(c.c-c.o),0)/arr.length;
+}
+
+/* ================= TICK → CANDLES (closed-candle only) ================= */
+function onTick(bid,ask,ts=Date.now()){
+  if(!(bid>0&&ask>0)) return;
+  const mid=(bid+ask)/2;
+  S.price=mid; S.spread=ask-bid; S.lastTick=ts;
+  const closedKeys=[];
+  for(const k in TFS){
+    const sec=TFS[k]*1000, t0=Math.floor(ts/sec)*sec, st=C[k];
+    let c=st.cur;
+    if(!c||c.t0!==t0){
+      if(c){
+        st.closed.push(c); if(st.closed.length>400) st.closed.shift();
+        if(k==='1m'||k==='5m') closedKeys.push(k);
+      }
+      st.cur={t0,o:mid,h:mid,l:mid,c:mid};
+    } else {
+      c.h=Math.max(c.h,mid); c.l=Math.min(c.l,mid); c.c=mid;
+    }
+  }
+  renderPrice();
+  if(closedKeys.length){ updateOutcomes(); runAnalysis(); }
+}
+
+/* ================= PIVOTS, ALTERNATION, ABC ================= */
+function pivots(arr,k=2){
+  const out=[];
+  for(let i=k;i<arr.length-k;i++){
+    const c=arr[i]; let hi=true,lo=true;
+    for(let j=1;j<=k;j++){
+      if(!(c.h>arr[i-j].h&&c.h>arr[i+j].h)) hi=false;
+      if(!(c.l<arr[i-j].l&&c.l<arr[i+j].l)) lo=false;
+    }
+    if(hi) out.push({type:'R',p:c.h,i});
+    if(lo) out.push({type:'S',p:c.l,i});
+  }
+  return out;
+}
+function alternate(sw){
+  const r=[];
+  for(const s of sw){
+    const last=r[r.length-1];
+    if(!last) r.push(s);
+    else if(last.type===s.type){
+      if((s.type==='R'&&s.p>last.p)||(s.type==='S'&&s.p<last.p)) r[r.length-1]=s;
+    } else r.push(s);
+  }
+  return r;
+}
+
+// Custom ABC Formula: D = (B × C) / A
+function abcCalc(){
+  const sw=alternate(pivots(C['15m'].closed,2));
+  if(sw.length<3) return null;
+  const [a,b,c]=sw.slice(-3);
+  if(a.p===0) return {skip:'A = 0, হিসাব বাদ'};
+  if(a.p===b.p||b.p===c.p||a.p===c.p) return {skip:'স্wing একই, হিসাব বাদ'};
+  const seq=a.type+b.type+c.type;
+  let dir=null;
+  if(seq==='RSR') dir='SHORT';   // R(A)→S(B)→R(C)
+  else if(seq==='SRS') dir='LONG'; // S(A)→R(B)→S(C)
+  if(!dir) return null;
+  const D=(b.p*c.p)/a.p;
+  const tol=S.spread+atr(C['15m'].closed,20)*0.25;
+  return {dir,A:a.p,B:b.p,C:c.p,D,lo:D-tol,hi:D+tol,tol,
+          label:dir==='SHORT'?'Target Support D':'Target Resistance D'};
+}
+
+function trend(tf){
+  const sw=alternate(pivots(C[tf].closed,2));
+  const rs=sw.filter(s=>s.type==='R').slice(-2);
+  const ss=sw.filter(s=>s.type==='S').slice(-2);
+  if(rs.length<2||ss.length<2) return 'NEUTRAL';
+  const up=rs[1].p>rs[0].p&&ss[1].p>ss[0].p;
+  const dn=rs[1].p<rs[0].p&&ss[1].p<ss[0].p;
+  return up?'BULL':dn?'BEAR':'NEUTRAL';
+}
+function htfBias(){
+  const a=trend('4h'), b=trend('1h');
+  const dir=(a!=='NEUTRAL'&&(b===a||b==='NEUTRAL'))?a:'NEUTRAL';
+  return {dir,a,b};
+}
+
+function fvg(arr){
+  for(let i=arr.length-1;i>=2;i--){
+    const c1=arr[i-2], c3=arr[i];
+    if(c3.l>c1.h) return {type:'Bull FVG',lo:c1.h,hi:c3.l};
+    if(c3.h<c1.l) return {type:'Bear FVG',lo:c3.h,hi:c1.l};
+  }
+  return null;
+}
+
+/* ================= GATE 1 ================= */
+function session(h){
+  let name;
+  if(h>=12&&h<16) name='London–NY Overlap';
+  else if(h>=7&&h<16) name='London/Europe';
+  else if(h>=12&&h<21) name='New York/America';
+  else if(h>=0&&h<9) name='Tokyo/Asia';
+  else name='Sydney/Pacific';
+  const q={'London–NY Overlap':10,'London/Europe':8,'New York/America':7,'Tokyo/Asia':4,'Sydney/Pacific':2}[name];
+  return {name,q};
+}
+function newsState(now){
+  let evs=[]; try{evs=JSON.parse(cfg.newsJSON||'[]')}catch(e){}
+  let inWindow=false, next=null;
+  for(const e of evs){
+    const t=Date.parse(e.time); if(isNaN(t)) continue;
+    const cur=(e.currency==='USD'||e.currency==='XAU');
+    const high=String(e.impact).toUpperCase()==='HIGH';
+    if(cur&&high&&Math.abs(now-t)<=30*60000) inWindow=true;
+    if(t>now&&(!next||t<next.t)) next={t,title:e.title||'',impact:String(e.impact||''),currency:e.currency||''};
+  }
+  return {inWindow,next,count:evs.length};
+}
+
+/* ================= GATE 3 ================= */
+// Checks the last CLOSED 1M and 5M candles only
+function gate3(want){
+  let best=null;
+  for(const k of ['1m','5m']){
+    const a=C[k].closed; if(a.length<12) continue;
+    const c=a[a.length-1], prev=a[a.length-2];
+    const win=a.slice(-12,-2), recent=a.slice(-6,-1);
+    const rng=(c.h-c.l)||1e-9, body=Math.abs(c.c-c.o);
+    const up=c.h-Math.max(c.o,c.c), lo=Math.min(c.o,c.c)-c.l;
+    const bull=c.c>c.o, bear=c.c<c.o;
+    const names=[];
+    if(body/rng<=0.1) names.push('Doji');
+    if(body>0&&lo>=2*body&&up<=body) names.push('Hammer');
+    if(body>0&&up>=2*body&&lo<=body) names.push('Shooting Star');
+    if(body/rng>=0.7&&body>1.5*avgBody(a.slice(-11,-1))) names.push('Displacement');
+    if(bull&&prev.c<prev.o&&c.o<=prev.c&&c.c>=prev.o) names.push('Bullish Engulfing');
+    if(bear&&prev.c>prev.o&&c.o>=prev.c&&c.c<=prev.o) names.push('Bearish Engulfing');
+    const lowRef=Math.min(...win.map(x=>x.l)), highRef=Math.max(...win.map(x=>x.h));
+    let r;
+    if(want==='BUY'){
+      if(lo>=0.6*rng) names.push('Lower Wick Rejection');
+      r={tf:k,names,level:c.l,
+         sweep:c.l<lowRef&&c.c>lowRef,
+         shift:c.c>Math.max(...recent.map(x=>x.h)),
+         confirm:bull&&c.c>(prev.o+prev.c)/2};
+    } else {
+      if(up>=0.6*rng) names.push('Upper Wick Rejection');
+      r={tf:k,names,level:c.h,
+         sweep:c.h>highRef&&c.c<highRef,
+         shift:c.c<Math.min(...recent.map(x=>x.l)),
+         confirm:bear&&c.c<(prev.o+prev.c)/2};
+    }
+    const score=(r.sweep?1:0)+(r.shift?1:0)+(r.confirm?1:0);
+    if(!best||score>best.score) best=Object.assign(r,{score});
+  }
+  return best;
+}
+
+/* ================= ANALYSIS + CONFLUENCE SCORE ================= */
+function runAnalysis(){
+  const now=Date.now();
+  const sess=session(new Date(now).getUTCHours());
+  const news=newsState(now);
+  const paused=S.manualPause||(cfg.autoLock&&news.inWindow);
+  const abc=abcCalc();
+  const abcDir=abc&&abc.dir?(abc.dir==='LONG'?'BUY':'SELL'):null;
+  const bias=htfBias();
+  const g3=abcDir?gate3(abcDir):null;
+  const spreadOk=S.spread>0&&S.spread<=Number(cfg.spreadCap);
+
+  // Gate 1 (max 20) + Gate 2 (max 25) + Gate 3 (max 35) + Gate 4 spread (max 20) = 100
+  const g1pts=(paused?0:10)+sess.q;
+  let g2pts=0;
+  if(abcDir) g2pts+=15;
+  if(abcDir&&bias.dir===(abcDir==='BUY'?'BULL':'BEAR')) g2pts+=10;
+  let g3pts=0;
+  if(g3&&g3.sweep) g3pts+=15;
+  if(g3&&g3.shift) g3pts+=10;
+  if(g3&&g3.confirm) g3pts+=10;
+  const g4pts=spreadOk?20:0;
+  const score=g1pts+g2pts+g3pts+g4pts;
+
+  let action='WAIT';
+  if(paused) action='NO TRADE';
+  else if(abcDir&&score>=75&&spreadOk&&g3&&g3.sweep&&g3.shift&&g3.confirm) action=abcDir;
+
+  const p=S.price||0, atr15=atr(C['15m'].closed,20);
+  const A={now,session:sess,news,paused,abc,bias,g3,score,action,spreadOk,
+           g1pts,g2pts,g3pts,g4pts,entry:null,sl:null,tp1:null,tp2:null,reason:''};
+
+  if(action==='BUY'||action==='SELL'){
+    A.entry=[p-0.1*atr15,p+0.1*atr15];
+    A.sl=action==='BUY'?g3.level-S.spread:g3.level+S.spread;
+    const sw=alternate(pivots(C['15m'].closed,2));
+    if(action==='BUY'){
+      const r=sw.filter(s=>s.type==='R'&&s.p>p).sort((x,y)=>x.p-y.p)[0];
+      A.tp1=r?r.p:p+atr15;
+    } else {
+      const s=sw.filter(s=>s.type==='S'&&s.p<p).sort((x,y)=>y.p-x.p)[0];
+      A.tp1=s?s.p:p-atr15;
+    }
+    A.tp2=abc.D;
+    A.reason=`${g3.tf.toUpperCase()} sweep + structure shift + confirmation candle; ABC ${abc.dir} aligned with HTF bias ${bias.dir}`;
+    fire(A);
+  } else if(paused){
+    A.reason='News window বা manual pause সক্রিয়; কোনো এন্ট্রি নেই';
+  } else {
+    A.reason='শর্ত পূরণ হয়নি; অপেক্ষা করুন';
+  }
+  S.lastA=A;
+  renderAll(A);
+}
+
+/* ================= SIGNAL, TTL, AUDIT ================= */
+function fire(A){
+  const now=Date.now();
+  if(S.active&&S.active.expires>now&&S.active.dir===A.action) return;
+  const sig={id:now.toString(36),t:now,dir:A.action,score:A.score,
+             entryLo:A.entry[0],entryHi:A.entry[1],entryMid:(A.entry[0]+A.entry[1])/2,
+             sl:A.sl,tp1:A.tp1,tp2:A.tp2,session:A.session.name,spread:S.spread,
+             reason:A.reason,expires:now+Number(cfg.ttl||15)*60000,o3:null,o5:null};
+  S.signals.unshift(sig);
+  S.active=sig; save();
+  sendWebhook(sig);
+  if('Notification' in window&&Notification.permission==='granted'){
+    new Notification(`Aureon: ${sig.dir}`,{body:`Score ${sig.score} • ${sig.session}`});
+  }
+}
+function updateOutcomes(){
+  const arr=C['1m'].closed; let changed=false;
+  for(const s of S.signals){
+    if(s.o5!==null) continue;
+    const after=arr.filter(c=>c.t0>=s.t);
+    for(const k of [3,5]){
+      const key='o'+k;
+      if(s[key]===null&&after.length>=k){
+        const cl=after[k-1].c;
+        const fav=s.dir==='BUY'?cl>s.entryMid:cl<s.entryMid;
+        s[key]=fav?'FAVOR':'AGAINST'; changed=true;
+      }
+    }
+  }
+  if(changed) save();
+}
+function sendWebhook(sig){
+  if(!cfg.webhookUrl) return;
+  fetch(cfg.webhookUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sig)}).catch(()=>{});
+}
+
+/* ================= FEED (no polling loops) ================= */
+function startFeed(){
+  S.running=true;
+  if(cfg.wsUrl) startWS();
+  else startDemo();
+  renderStatus();
+}
+function stopFeed(){
+  S.running=false;
+  clearInterval(S.demoTimer); S.demoTimer=null;
+  clearTimeout(S.wsTimer);
+  if(S.ws){ S.ws.onclose=null; S.ws.close(); S.ws=null; }
+  renderStatus();
+}
+function startWS(){
+  if(S.ws) S.ws.close();
+  const ws=new WebSocket(cfg.wsUrl); S.ws=ws;
+  ws.onopen=()=>{ S.retry=0; renderStatus(); };
+  ws.onmessage=ev=>{
+    let m; try{ m=JSON.parse(ev.data) }catch(e){ return }
+    const bid=Number(m.bid??m.price), ask=Number(m.ask??m.price);
+    if(bid>0&&ask>0) onTick(bid,ask);
+  };
+  ws.onclose=()=>{
+    renderStatus();
+    if(S.running&&!document.hidden){
+      S.retry=Math.min(S.retry+1,6);
+      S.wsTimer=setTimeout(startWS,Math.min(30000,1000*2**S.retry));
+    }
+  };
+}
+function startDemo(){
+  const base=Number(cfg.demoBase);
+  if(!(base>0)){ alert('Settings-এ Demo base price দিন অথবা WebSocket URL দিন'); S.running=false; return; }
+  if(!S.demoPx) S.demoPx=base;
+  clearInterval(S.demoTimer);
+  // Simulated walk for testing the UI only; not market data
+  S.demoTimer=setInterval(()=>{
+    S.demoPx+=(Math.random()-0.5)*0.6;
+    const sp=0.15+Math.random()*0.2;
+    onTick(S.demoPx-sp/2,S.demoPx+sp/2);
+  },1000);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    clearInterval(S.demoTimer); S.demoTimer=null;
+    clearTimeout(S.wsTimer);
+    if(S.ws){ S.ws.onclose=null; S.ws.close(); S.ws=null; }
+  } else if(S.running){
+    if(cfg.wsUrl) startWS(); else startDemo();
+  }
+});
+
+/* ================= STATUS ================= */
+function currentStatus(){
+  if(S.manualPause||(cfg.autoLock&&S.lastA&&S.lastA.news.inWindow)) return ['News Paused','b-warn'];
+  if(!S.running) return ['Disconnected','b-off'];
+  if(Date.now()-S.lastTick>10000) return ['Delayed','b-warn'];
+  return ['Connected','b-ok'];
+}
+function renderStatus(){
+  const [t,c]=currentStatus();
+  const b=$('badge'); b.textContent=t; b.className='badge '+c;
+  $('liveBtn').textContent=S.running?'Stop':'Start / Live';
+  $('pauseBtn').textContent='News Pause: '+(S.manualPause?'ON':'OFF');
+}
+
+/* ================= RENDER ================= */
+function renderPrice(){
+  $('price').textContent=fmt(S.price);
+  $('spread').textContent=`Spread: ${fmt(S.spread,2)} (cap ${cfg.spreadCap})`;
+}
+function renderAll(A){
+  renderPrice();
+  renderStatus();
+  $('session').textContent=`Session: ${A.session.name} • ${bdt(A.now)}`;
+
+  const act=$('action');
+  act.textContent=A.action;
+  act.className='action '+(A.action==='BUY'||A.action==='SELL'?A.action:'NO');
+  $('entry').textContent=A.entry?`${fmt(A.entry[0])} – ${fmt(A.entry[1])}`:'—';
+  $('sl').textContent=A.sl?fmt(A.sl):'—';
+  $('tp1').textContent=A.tp1?fmt(A.tp1):'—';
+  $('tp2').textContent=A.tp2?`${fmt(A.tp2)}`:(A.abc&&A.abc.D?fmt(A.abc.D):'—');
+  $('reason').textContent=A.reason;
+  $('score').textContent=A.score;
+  const ttlEl=$('ttl');
+  if(S.active&&S.active.expires>Date.now()) ttlEl.dataset.exp=S.active.expires; else ttlEl.dataset.exp='';
+
+  $('g1').innerHTML=
+    `Session: <b>${A.session.name}</b> (${A.session.q}/10)<br>`+
+    `News lock: <b>${A.paused?'PAUSED':'OPEN'}</b> ${A.news.inWindow?'• HIGH USD/XAU window':''}<br>`+
+    (A.news.next?`Next: ${A.news.next.title} [${A.news.next.currency} ${A.news.next.impact}] ${bdt(A.news.next.t)}`:'Upcoming news: নেই/সেট করা হয়নি');
+
+  const b=A.bias;
+  let abcHtml=A.abc?(A.abc.skip?`ABC: ${A.abc.skip}`:
+     `<b>${A.abc.dir}</b> • A ${fmt(A.abc.A)} → B ${fmt(A.abc.B)} → C ${fmt(A.abc.C)}<br>`+
+     `${A.abc.label}: <b>${fmt(A.abc.D)}</b> • tolerance zone ${fmt(A.abc.lo)} – ${fmt(A.abc.hi)}`):'ABC: বৈধ swing নেই';
+  const fv=fvg(C['15m'].closed);
+  const r1=alternate(pivots(C['1h'].closed,2)).slice(-2).map(s=>`${s.type} ${fmt(s.p)}`).join(', ');
+  $('g2').innerHTML=
+    `HTF bias (4H/1H structure): <b>${b.dir}</b> [4H ${b.a}, 1H ${b.b}]<br>`+
+    `1H last swings: ${r1||'—'}<br>`+
+    `15M FVG: ${fv?`${fv.type} ${fmt(fv.lo)}–${fmt(fv.hi)}`:'নেই'}<br>`+
+    abcHtml;
+
+  const g=A.g3;
+  $('g3').innerHTML=g?
+    `TF ${g.tf.toUpperCase()} • Sweep: ${g.sweep?'✔':'✘'} • Shift: ${g.shift?'✔':'✘'} • Confirm: ${g.confirm?'✔':'✘'}<br>`+
+    `Patterns: ${g.names.join(', ')||'নেই'}`:
+    'Closed candle যথেষ্ট নয় বা কোনো বৈধ ABC নেই';
+
+  const logEl=$('log');
+  logEl.innerHTML=S.signals.length?S.signals.slice(0,15).map(s=>
+    `<div class="log"><b class="${s.dir==='BUY'?'':''}" style="color:${s.dir==='BUY'?'var(--buy)':'var(--sell)'}">${s.dir}</b> • score ${s.score} • ${bdt(s.t)} • ${s.session}<br>`+
+    `Entry ${fmt(s.entryLo)}–${fmt(s.entryHi)} • SL ${fmt(s.sl)} • TP1 ${fmt(s.tp1)} • TP2 ${fmt(s.tp2)}<br>`+
+    `Spread ${fmt(s.spread)} • 3 candle: ${s.o3||'pending'} • 5 candle: ${s.o5||'pending'}</div>`).join(''):
+    'কোনো সিগন্যাল নেই';
+}
+
+// TTL countdown (UI only, no data requests)
+setInterval(()=>{
+  const el=$('ttl'); const exp=Number(el.dataset.exp||0);
+  if(!exp){ el.textContent='—'; return; }
+  const left=Math.floor((exp-Date.now())/1000);
+  if(left<=0){ el.textContent='Expired'; el.dataset.exp=''; S.active=null; return; }
+  el.textContent=`${Math.floor(left/60)}m ${String(left%60).padStart(2,'0')}s`;
+},1000);
+setInterval(renderStatus,3000);
+
+/* ================= SETTINGS & BUTTONS ================= */
+function openSettings(open){
+  $('drawer').classList.toggle('open',open);
+  if(open){
+    $('s_apiKey').value=cfg.apiKey; $('s_wsUrl').value=cfg.wsUrl;
+    $('s_webhookUrl').value=cfg.webhookUrl; $('s_demoBase').value=cfg.demoBase;
+    $('s_spreadCap').value=cfg.spreadCap; $('s_ttl').value=cfg.ttl;
+    $('s_autoLock').checked=!!cfg.autoLock; $('s_news').value=cfg.newsJSON;
+  }
+}
+$('setBtn').onclick=()=>openSettings(true);
+$('closeBtn').onclick=()=>openSettings(false);
+$('saveBtn').onclick=()=>{
+  cfg={apiKey:$('s_apiKey').value.trim(),wsUrl:$('s_wsUrl').value.trim(),
+       webhookUrl:$('s_webhookUrl').value.trim(),demoBase:$('s_demoBase').value,
+       spreadCap:Number($('s_spreadCap').value)||0.35,ttl:Number($('s_ttl').value)||15,
+       autoLock:$('s_autoLock').checked,newsJSON:$('s_news').value||'[]'};
+  try{ JSON.parse(cfg.newsJSON) }catch(e){ alert('News JSON ভুল ফরম্যাটে আছে'); return }
+  localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+  if('Notification' in window&&Notification.permission==='default') Notification.requestPermission();
+  openSettings(false);
+  renderStatus();
+};
+$('liveBtn').onclick=()=>{ S.running?stopFeed():startFeed(); };
+$('pauseBtn').onclick=()=>{ S.manualPause=!S.manualPause; renderStatus(); if(S.lastA) runAnalysis(); };
+
+/* ================= PWA: manifest + service worker ================= */
+(function(){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0b0f14"/><text x="256" y="330" font-size="260" text-anchor="middle" fill="#d4af37" font-family="serif">A</text></svg>`;
+  const manifest={name:'Aureon • Built by সৈকত',short_name:'Aureon',start_url:'./',scope:'./',
+    display:'standalone',background_color:'#0b0f14',theme_color:'#0b0f14',
+    icons:[{src:'data:image/svg+xml,'+encodeURIComponent(svg),sizes:'any',type:'image/svg+xml'}]};
+  $('manifestLink').href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+
+/* ================= INIT ================= */
+S.signals=S.signals.map(s=>s);
+const now0=Date.now();
+S.signals.forEach(s=>{ if(s.expires<now0&&!s.expiredNotified) s.expiredNotified=true; });
+S.active=S.signals.find(s=>s.expires>now0)||null;
+renderPrice(); renderStatus();
+$('log').innerHTML=S.signals.length?'':'কোনো সিগন্যাল নেই';
+</script>
+</body>
+</html>
